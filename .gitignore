@@ -5,3 +5,6 @@ dist/
 .DS_Store
 Thumbs.db
 web/pkg/
+
+# Local agent runbooks; not published
+RELEASE_WORKFLOW.local.md
