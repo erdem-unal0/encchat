@@ -145,9 +145,32 @@ değil; diskteki ve tel üzerindeki biçimler de dondurulmadı.
 | `crates/wasm` | `encchat-wasm` — çekirdeğin etrafında `wasm-bindgen` sarmalayıcısı |
 | `crates/appearance` | Taşınabilir temalar, yerleşim, etiketler ve zaman damgası ayarları |
 | `web/` | TypeScript web arayüzü |
+| `packaging/` | Sürüm kurulumları ve platforma özel paketleme betikleri |
 | `docs/` | Tehdit modeli, ADR'ler, protokol notları, özelleştirme kılavuzları |
 
 <a id="quickstart"></a>
+
+## Sürüm kurulumu
+
+Hazır paketler [sürümler sayfasında](https://github.com/erdem-unal0/encchat/releases/latest) bulunur:
+
+- **Windows x64:** `encchat-<sürüm>-windows-x64-setup.exe` dosyasını çalıştırın.
+  Kullanıcı bazında kurulur, `encchat` komutunu `PATH`'e eklemeyi önerir ve hem
+  istemciyi hem de röleyi içerir.
+- **Linux x86_64:** `sudo apt install ./encchat_<sürüm>_amd64.deb` veya `.tar.gz`
+  arşivini açıp `encchat` / `encchat-server` dosyalarını `/usr/local/bin` içine
+  kopyalayın.
+- **macOS:** evrensel bir `.pkg` ve `.tar.gz` yayınlanır, ancak imzasızdır ve
+  **gerçek Mac donanımında test edilmemiştir**; güvenilirlik gerekiyorsa
+  kaynaktan derleyin. Gatekeeper uyaracaktır.
+- **Web istemcisi:** `encchat-web-<sürüm>.tar.gz` statik bir pakettir; güvendiğiniz
+  bir sunucuda HTTPS üzerinden yayınlayın.
+
+> [!WARNING]
+> Windows ve macOS çıktıları henüz kod imzalı değil. Bir ikiliyi çalıştırmadan
+> önce yayınlanan `SHA256SUMS` dosyasını doğrulayın.
+
+Kaynaktan derlemek için aşağıdan devam edin.
 
 ## Hızlı başlangıç
 

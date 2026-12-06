@@ -140,7 +140,29 @@ not frozen.
 | `crates/wasm` | `encchat-wasm` — `wasm-bindgen` wrapper around the core |
 | `crates/appearance` | Portable themes, layout, labels and timestamp settings |
 | `web/` | TypeScript web UI |
+| `packaging/` | Release installers and per-platform packaging scripts |
 | `docs/` | Threat model, ADRs, protocol notes, customization guides |
+
+## Install a release
+
+Prebuilt packages are on the [releases page](https://github.com/erdem-unal0/encchat/releases/latest):
+
+- **Windows x64:** run `encchat-<version>-windows-x64-setup.exe`. It installs
+  per-user, offers to add `encchat` to your `PATH`, and includes both the client
+  and the relay.
+- **Linux x86_64:** `sudo apt install ./encchat_<version>_amd64.deb`, or unpack
+  the `.tar.gz` and copy `encchat` / `encchat-server` to `/usr/local/bin`.
+- **macOS:** a universal `.pkg` and `.tar.gz` are published, but they are
+  unsigned and **have not been tested on real Mac hardware**; build from source
+  if you need reliability. Gatekeeper will warn.
+- **Web client:** `encchat-web-<version>.tar.gz` is a static bundle; serve it
+  over HTTPS from a host you trust.
+
+> [!WARNING]
+> Windows and macOS artifacts are not code-signed yet. Check the published
+> `SHA256SUMS` before running a binary.
+
+To build from source instead, continue below.
 
 ## Quickstart
 

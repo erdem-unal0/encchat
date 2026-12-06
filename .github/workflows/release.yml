@@ -1,0 +1,181 @@
+name: release
+
+# Push a tag that matches the workspace version (for example v0.1.0) to build
+# installers for Windows, Linux and macOS, then create a DRAFT GitHub release.
+# Review the draft and press Publish when you are ready.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          test -n "$version"
+          web_version=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' web/package.json | head -n1)
+          if [ "$web_version" != "$version" ]; then
+            echo "::error::web/package.json version ${web_version} does not match workspace version ${version}"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match workspace version v${version}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: linux (deb + tarball)
+    needs: version
+    # 22.04 keeps the glibc floor at 2.35 instead of ubuntu-latest's newer one.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build binaries
+        run: cargo build --release -p encchat-cli -p encchat-server
+      - name: Package
+        run: bash packaging/linux/package.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: windows (setup.exe)
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build binaries
+        run: cargo build --release -p encchat-cli -p encchat-server
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Package
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Version "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macos (unsigned universal)
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build binaries (Apple Silicon + Intel)
+        run: |
+          cargo build --release --target aarch64-apple-darwin -p encchat-cli -p encchat-server
+          cargo build --release --target x86_64-apple-darwin  -p encchat-cli -p encchat-server
+      - name: Package
+        run: bash packaging/macos/package.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*
+          if-no-files-found: error
+
+  web:
+    name: web (static bundle)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Build WASM bindings
+        working-directory: web
+        run: npm run build:wasm
+      - name: Test WASM protocol
+        working-directory: web
+        run: npm run test:wasm
+      - name: Build static bundle
+        working-directory: web
+        run: npm run build
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          mkdir -p dist
+          tar -C web/dist -czf "dist/encchat-web-${version}.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    needs: [version, linux, windows, macos, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Write checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          tag="v${version}"
+          notes="$RUNNER_TEMP/release-notes.md"
+          sed "s/@VERSION@/${version}/g" packaging/RELEASE_NOTES.md > "$notes"
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" artifacts/* --clobber
+            gh release edit "$tag" --title "encchat v${version}" --notes-file "$notes"
+          else
+            gh release create "$tag" artifacts/* \
+              --draft \
+              --verify-tag \
+              --title "encchat v${version}" \
+              --notes-file "$notes"
+          fi

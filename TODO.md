@@ -69,7 +69,7 @@ schedule; items are grouped by area and roughly ordered by value. See
 - [ ] Revisit the license: keep dual MIT/Apache-2.0, or switch to AGPL-3.0,
   which would require hosted forks to publish their changes (relevant to the
   "malicious host serves modified JS" caveat).
-- [ ] Branch protection on `main` and release tagging.
+- [ ] Branch protection on `main`.
 - [ ] CI: cache Rust and npm builds, and add a web build check on
   Windows/macOS (the web job currently runs on Linux only).
 
@@ -96,3 +96,6 @@ schedule; items are grouped by area and roughly ordered by value. See
   unread counter that preserves your scroll position, and `TestBackend` coverage
   for resize, tiny terminals, long lines, and wide characters.
 - [x] MIT + Apache-2.0 license files.
+- [x] **Tag-driven releases:** a GitHub Actions workflow builds a Windows
+  `setup.exe`, a Linux `.deb` and tarball, unsigned macOS `.pkg` and tarball,
+  and a static web bundle, then opens a draft release with checksums.
