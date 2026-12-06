@@ -1,5 +1,3 @@
-# encchat v@VERSION@
-
 First public release of **encchat**: self-hosted, end-to-end encrypted 1:1 chat
 over a blind relay, usable from a terminal or a browser.
 
