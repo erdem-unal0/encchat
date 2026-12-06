@@ -48,7 +48,7 @@ Source: "..\..\LICENSE-MIT"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE-APACHE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\encchat (terminal)"; Filename: "{cmd}"; Parameters: "/k ""{app}\bin\encchat.exe"" --help"; WorkingDir: "{userprofile}"; Comment: "Open a terminal with the encchat client"
+Name: "{group}\encchat (terminal)"; Filename: "{cmd}"; Parameters: "/k ""{app}\bin\encchat.exe"" --help"; WorkingDir: "{userdocs}"; Comment: "Open a terminal with the encchat client"
 Name: "{group}\Uninstall encchat"; Filename: "{uninstallexe}"
 
 [Run]
